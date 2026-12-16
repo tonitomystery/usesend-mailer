@@ -21,7 +21,7 @@ class UseSendTransportTest extends TestCase
             ->html('<p>Hello</p>')
             ->attach('PDFDATA', 'invoice.pdf', 'application/pdf');
 
-        $transport = new UseSendTransport('key', 'https://mail.example.com/');
+        $transport = new UseSendTransport(['api_key' => 'key', 'endpoint' => 'https://mail.example.com/']);
         $payload = $transport->buildPayload($email, Envelope::create($email));
 
         $this->assertSame('Example Inc <no-reply@example.com>', $payload['from']);
@@ -39,7 +39,7 @@ class UseSendTransportTest extends TestCase
     public function testUnreachableHostFailsWithinConnectTimeout(): void
     {
         // 10.255.255.1 is non-routable: the connection hangs until the connect timeout
-        $transport = new UseSendTransport('key', 'http://10.255.255.1', connectTimeout: 1, timeout: 30);
+        $transport = new UseSendTransport(['api_key' => 'key', 'endpoint' => 'http://10.255.255.1', 'http' => ['connect_timeout' => 1]]);
         $email = (new Email())->from('a@example.com')->to('b@example.com')->subject('t')->text('t');
 
         $start = microtime(true);
@@ -49,5 +49,11 @@ class UseSendTransportTest extends TestCase
         } catch (TransportException) {
             $this->assertLessThan(5, microtime(true) - $start);
         }
+    }
+
+    public function testMissingConfigIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new UseSendTransport(['api_key' => 'key']);
     }
 }

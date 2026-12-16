@@ -15,18 +15,31 @@ use Symfony\Component\Mime\MessageConverter;
  */
 class UseSendTransport extends AbstractTransport
 {
+    private string $apiKey;
+    private string $endpoint;
+    private int $connectTimeout;
+    private int $timeout;
+
     /**
-     * @param string $apiKey  useSend API key
-     * @param string $baseUrl useSend base URL, without /api/v1 (e.g. https://app.usesend.com)
-     * @param int $connectTimeout seconds to wait for the connection; keep it low so a FailoverTransport switches fast
-     * @param int $timeout total seconds for the request (large attachments need more)
+     * @param array{api_key: string, endpoint: string, http?: array{connect_timeout?: int, timeout?: int}} $config
+     *   - api_key: useSend API key
+     *   - endpoint: useSend base URL, without /api/v1 (e.g. https://app.usesend.com)
+     *   - http.connect_timeout: seconds to wait for the connection (default 5); keep it low so a fallback kicks in fast
+     *   - http.timeout: total seconds for the request (default 30); raise it for large attachments
      */
-    public function __construct(
-        private string $apiKey,
-        private string $baseUrl,
-        private int $connectTimeout = 5,
-        private int $timeout = 30,
-    ) {
+    public function __construct(array $config)
+    {
+        foreach (['api_key', 'endpoint'] as $key) {
+            if (empty($config[$key]) || !is_string($config[$key])) {
+                throw new \InvalidArgumentException("UseSendTransport: missing \"{$key}\" in config.");
+            }
+        }
+
+        $this->apiKey = $config['api_key'];
+        $this->endpoint = rtrim($config['endpoint'], '/');
+        $this->connectTimeout = (int) ($config['http']['connect_timeout'] ?? 5);
+        $this->timeout = (int) ($config['http']['timeout'] ?? 30);
+
         parent::__construct();
     }
 
@@ -35,7 +48,7 @@ class UseSendTransport extends AbstractTransport
         $email = MessageConverter::toEmail($message->getOriginalMessage());
         $payload = $this->buildPayload($email, $message->getEnvelope());
 
-        $ch = curl_init(rtrim($this->baseUrl, '/') . '/api/v1/emails');
+        $ch = curl_init($this->endpoint . '/api/v1/emails');
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_RETURNTRANSFER => true,
@@ -99,6 +112,6 @@ class UseSendTransport extends AbstractTransport
 
     public function __toString(): string
     {
-        return 'usesend+api://' . (parse_url($this->baseUrl, PHP_URL_HOST) ?: $this->baseUrl);
+        return 'usesend+api://' . (parse_url($this->endpoint, PHP_URL_HOST) ?: $this->endpoint);
     }
 }

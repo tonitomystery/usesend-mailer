@@ -19,7 +19,10 @@ use Amaristany\UseSend\UseSendTransport;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mime\Email;
 
-$mailer = new Mailer(new UseSendTransport('us_xxx', 'https://app.usesend.com'));
+$mailer = new Mailer(new UseSendTransport([
+    'api_key' => 'us_xxx',
+    'endpoint' => 'https://app.usesend.com',
+]));
 $mailer->send((new Email())
     ->from('no-reply@example.com')
     ->to('user@example.com')
@@ -33,7 +36,7 @@ $mailer->send((new Email())
 // config/web.php
 'mailer' => [
     'class' => \yii\symfonymailer\Mailer::class,
-    'transport' => new \Amaristany\UseSend\UseSendTransport($params['usesend_key'], $params['usesend_url']),
+    'transport' => new \Amaristany\UseSend\UseSendTransport($params['usesend']),
 ],
 ```
 
@@ -41,18 +44,24 @@ $mailer->send((new Email())
 
 ## What is sent
 
-`from`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `html`, `text` and `attachments` (base64) are posted to `POST {baseUrl}/api/v1/emails`. Empty fields are omitted. A non-2xx response throws `Symfony\Component\Mailer\Exception\TransportException`. The useSend `emailId` becomes the message id of the `SentMessage`.
+`from`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `html`, `text` and `attachments` (base64) are posted to `POST {endpoint}/api/v1/emails`. Empty fields are omitted. A non-2xx response throws `Symfony\Component\Mailer\Exception\TransportException`. The useSend `emailId` becomes the message id of the `SentMessage`.
 
-The base URL is the useSend root, **without** `/api/v1`.
+The `endpoint` is the useSend root, **without** `/api/v1`.
 
-## Timeouts
+## Configuration
 
 ```php
-new UseSendTransport($key, $url, connectTimeout: 5, timeout: 30); // defaults
+new UseSendTransport([
+    'api_key' => 'us_xxx',                       // required
+    'endpoint' => 'https://usesend.example.com', // required, without /api/v1
+    'http' => [
+        'connect_timeout' => 5, // seconds to wait for the connection (default 5)
+        'timeout' => 30,        // total seconds for the request (default 30)
+    ],
+]);
 ```
 
-- `connectTimeout`: seconds to wait for the connection. If useSend is unreachable, the transport fails after this time.
-- `timeout`: total seconds for the request. Raise it if you send large attachments.
+A missing `api_key` or `endpoint` throws `InvalidArgumentException`. Keep `connect_timeout` low so a fallback kicks in fast when useSend is unreachable; raise `timeout` for large attachments.
 
 ## Fallback to another transport
 
@@ -63,12 +72,16 @@ use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\FailoverTransport;
 
 $transport = new FailoverTransport([
-    new UseSendTransport($key, $url, connectTimeout: 5),
+    new UseSendTransport(['api_key' => $key, 'endpoint' => $url, 'http' => ['connect_timeout' => 5]]),
     Transport::fromDsn('smtp://USER:PASS@email-smtp.us-east-1.amazonaws.com:587'),
 ]);
 ```
 
-A low `connectTimeout` makes the switch fast when useSend is down. After a failure, `FailoverTransport` skips useSend for 60 seconds and then tries it again.
+A low `connect_timeout` makes the switch fast when useSend is down. After a failure, `FailoverTransport` skips useSend for 60 seconds and then tries it again.
+
+## Upgrading from 1.x
+
+`new UseSendTransport($key, $url)` becomes `new UseSendTransport(['api_key' => $key, 'endpoint' => $url])`.
 
 ## Tests
 
