@@ -33,9 +33,10 @@ $mailer->send((new Email())
 // config/web.php
 'mailer' => [
     'class' => \yii\symfonymailer\Mailer::class,
-    'transport' => !empty($params['usesend_key'])
-        ? new \Amaristany\UseSend\UseSendTransport($params['usesend_key'], $params['usesend_url'])
-        : ['dsn' => $params['dsn_email']], // fallback to SMTP
+    'transport' => new \Amaristany\UseSend\UseSendTransport(
+        getenv('USESEND_API_KEY'),
+        'https://app.usesend.com', // or your self-hosted useSend URL
+    ),
 ],
 ```
 
