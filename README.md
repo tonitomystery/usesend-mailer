@@ -45,6 +45,31 @@ $mailer->send((new Email())
 
 The base URL is the useSend root, **without** `/api/v1`.
 
+## Timeouts
+
+```php
+new UseSendTransport($key, $url, connectTimeout: 5, timeout: 30); // defaults
+```
+
+- `connectTimeout`: seconds to wait for the connection. If useSend is unreachable, the transport fails after this time.
+- `timeout`: total seconds for the request. Raise it if you send large attachments.
+
+## Fallback to another transport
+
+Use Symfony's `FailoverTransport` to try useSend first and another transport (e.g. SES SMTP) only when useSend fails:
+
+```php
+use Symfony\Component\Mailer\Transport;
+use Symfony\Component\Mailer\Transport\FailoverTransport;
+
+$transport = new FailoverTransport([
+    new UseSendTransport($key, $url, connectTimeout: 5),
+    Transport::fromDsn('smtp://USER:PASS@email-smtp.us-east-1.amazonaws.com:587'),
+]);
+```
+
+A low `connectTimeout` makes the switch fast when useSend is down. After a failure, `FailoverTransport` skips useSend for 60 seconds and then tries it again.
+
 ## Tests
 
 ```bash

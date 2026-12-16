@@ -5,6 +5,7 @@ namespace Amaristany\UseSend\Tests;
 use Amaristany\UseSend\UseSendTransport;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Envelope;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
@@ -33,5 +34,20 @@ class UseSendTransportTest extends TestCase
         $this->assertArrayNotHasKey('cc', $payload);
         $this->assertArrayNotHasKey('text', $payload);
         $this->assertSame('usesend+api://mail.example.com', (string) $transport);
+    }
+
+    public function testUnreachableHostFailsWithinConnectTimeout(): void
+    {
+        // 10.255.255.1 is non-routable: the connection hangs until the connect timeout
+        $transport = new UseSendTransport('key', 'http://10.255.255.1', connectTimeout: 1, timeout: 30);
+        $email = (new Email())->from('a@example.com')->to('b@example.com')->subject('t')->text('t');
+
+        $start = microtime(true);
+        try {
+            $transport->send($email);
+            $this->fail('Expected TransportException');
+        } catch (TransportException) {
+            $this->assertLessThan(5, microtime(true) - $start);
+        }
     }
 }

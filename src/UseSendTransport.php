@@ -18,9 +18,15 @@ class UseSendTransport extends AbstractTransport
     /**
      * @param string $apiKey  useSend API key
      * @param string $baseUrl useSend base URL, without /api/v1 (e.g. https://app.usesend.com)
+     * @param int $connectTimeout seconds to wait for the connection; keep it low so a FailoverTransport switches fast
+     * @param int $timeout total seconds for the request (large attachments need more)
      */
-    public function __construct(private string $apiKey, private string $baseUrl)
-    {
+    public function __construct(
+        private string $apiKey,
+        private string $baseUrl,
+        private int $connectTimeout = 5,
+        private int $timeout = 30,
+    ) {
         parent::__construct();
     }
 
@@ -33,7 +39,8 @@ class UseSendTransport extends AbstractTransport
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 30,
+            CURLOPT_CONNECTTIMEOUT => $this->connectTimeout,
+            CURLOPT_TIMEOUT => $this->timeout,
             CURLOPT_HTTPHEADER => [
                 'Authorization: Bearer ' . $this->apiKey,
                 'Content-Type: application/json',
