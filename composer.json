@@ -1,0 +1,29 @@
+{
+    "name": "amaristany/usesend-mailer",
+    "description": "Symfony Mailer transport for the useSend HTTP API (works with Symfony, Yii2 symfonymailer and any symfony/mailer user)",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["usesend", "symfony", "mailer", "transport", "yii2", "email"],
+    "require": {
+        "php": ">=8.1",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "symfony/mailer": "^6.4|^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Amaristany\\UseSend\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Amaristany\\UseSend\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit tests"
+    }
+}
